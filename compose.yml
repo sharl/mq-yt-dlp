@@ -3,6 +3,11 @@ services:
     hostname: rabbitmq
     container_name: rabbitmq
     image: rabbitmq:management
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
     restart: always
     ports:
       - 127.0.0.1:5672:5672
