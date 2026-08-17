@@ -338,7 +338,7 @@ class taskTray:
                 self.icon_pause = copy(self.icon_image)
                 w, h = self.icon_image.size
                 color = self.icon_image.getpixel((w // 2, 0))
-                replace_active = (255, 0, 0, 255)
+                replace_active = (255, 240, 0, 255)
                 replace_pause = (0, 0, 255, 255)
                 for y in range(h):
                     for x in range(w):
