@@ -411,8 +411,8 @@ class taskTray:
     def runApp(self):
         self.stop_event.clear()
 
-        threading.Thread(target=self.pub, daemon=True).start()
-        threading.Thread(target=self.sub, daemon=True).start()
+        threading.Thread(target=self.pub).start()
+        threading.Thread(target=self.sub).start()
 
         self.app.run()
 
