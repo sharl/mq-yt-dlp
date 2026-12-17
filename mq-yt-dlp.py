@@ -258,11 +258,9 @@ class Producer:
 
 class Consumer:
     def __init__(self, app, icon_normal, icon_active, icon_pause, pause):
-        # アイコンの切り替えが必要な場合のみ代入する
         target_icon = icon_pause if pause else icon_normal
         if app.icon != target_icon:
             app.icon = target_icon
-            # アイコンを変えたときはメニュー更新不要（タイトルを変えたときだけでOK）
 
         if pause:
             return
@@ -315,7 +313,6 @@ class Consumer:
 
                     app.title = APP_NAME
                     app.icon = icon_normal
-                    app.update_menu()
             except Exception as e:
                 logger.warning(f'{self.__class__.__name__} Exception: {e}')
 
@@ -326,7 +323,8 @@ class Consumer:
 class taskTray:
     def __init__(self):
         self.stop_event = threading.Event()
-        self.pause = False
+        self.pub_pause = False
+        self.sub_pause = False
         session = requests.Session()
         with session.get(BASE_URL) as r:
             soup = bs(r.content, 'html.parser')
@@ -335,21 +333,27 @@ class taskTray:
             if avatar_url:
                 self.icon_image = Image.open(io.BytesIO(session.get(avatar_url).content))
                 self.icon_active = copy(self.icon_image)
-                self.icon_pause = copy(self.icon_image)
+                self.icon_pub_pause = copy(self.icon_image)
+                self.icon_sub_pause = copy(self.icon_image)
                 w, h = self.icon_image.size
                 color = self.icon_image.getpixel((w // 2, 0))
-                replace_active = (255, 240, 0, 255)
-                replace_pause = (0, 0, 255, 255)
+                replace_active = (255, 240, 0, 255)     # running color
+                replace_pub_pause = (255, 0, 0, 255)    # pub ignore color
+                replace_sub_pause = (0, 0, 255, 255)    # sub pause color
                 for y in range(h):
                     for x in range(w):
                         if self.icon_image.getpixel((x, y)) == color:
                             self.icon_active.putpixel((x, y), replace_active)
-                            self.icon_pause.putpixel((x, y), replace_pause)
+                            self.icon_pub_pause.putpixel((x, y), replace_pub_pause)
+                            self.icon_sub_pause.putpixel((x, y), replace_sub_pause)
 
         menu = Menu(
+            MenuItem('Pause copy', self.toggle_pub_pause, default=True, checked=lambda _: self.pub_pause),
+            MenuItem('Pause download', self.toggle_sub_pause, checked=lambda _: self.sub_pause),
+            Menu.SEPARATOR,
             MenuItem('Open RabbitMQ manager', self.doOpen),
             MenuItem('Settings', self.openSettings),
-            MenuItem('Pause', self.togglePause, default=True, checked=lambda _: self.pause),
+            Menu.SEPARATOR,
             MenuItem('Exit', self.stopApp),
         )
         self.app = Icon(name=f'PYTHON.win32.{APP_NAME}', title=APP_NAME, icon=self.icon_image, menu=menu)
@@ -377,30 +381,44 @@ class taskTray:
         safe_url_prefixes = new_list
         logger.info('URL Prefixes updated.')
 
-    def togglePause(self):
-        self.pause = not self.pause
-        self.app.update_menu()
+    def toggle_pub_pause(self):
+        self.pub_pause = not self.pub_pause
+        if self.pub_pause:
+            self.app.icon = self.icon_pub_pause
+
+    def toggle_sub_pause(self):
+        self.sub_pause = not self.sub_pause
 
     def pub(self):
         logger.info('pub start')
 
         while not self.stop_event.is_set():
+            if self.pub_pause:
+                if self.stop_event.wait(1):
+                    break
+                continue
+
             Producer(timeout=1)
 
         logger.info('pub done')
 
     def sub(self):
         logger.info('sub start')
-        last_pause_state = self.pause
+        last_pause_state = self.sub_pause
 
         while not self.stop_event.is_set():
-            # 状態が変わったときだけメニューを更新する
-            if last_pause_state != self.pause:
-                self.app.update_menu()
-                last_pause_state = self.pause
+            # publisher 優先
+            if self.pub_pause:
+                if self.stop_event.wait(1):
+                    break
+                continue
 
-            Consumer(self.app, self.icon_image, self.icon_active, self.icon_pause, self.pause)
-            time.sleep(1)
+            if last_pause_state != self.sub_pause:
+                last_pause_state = self.sub_pause
+
+            Consumer(self.app, self.icon_image, self.icon_active, self.icon_sub_pause, self.sub_pause)
+            if self.stop_event.wait(1):
+                break
 
         logger.info('sub done')
 
