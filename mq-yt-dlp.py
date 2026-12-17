@@ -325,7 +325,7 @@ class Consumer:
 
 class taskTray:
     def __init__(self):
-        self.running = False
+        self.stop_event = threading.Event()
         self.pause = False
         session = requests.Session()
         with session.get(BASE_URL) as r:
@@ -384,7 +384,7 @@ class taskTray:
     def pub(self):
         logger.info('pub start')
 
-        while self.running:
+        while not self.stop_event.is_set():
             Producer(timeout=1)
 
         logger.info('pub done')
@@ -393,7 +393,7 @@ class taskTray:
         logger.info('sub start')
         last_pause_state = self.pause
 
-        while self.running:
+        while not self.stop_event.is_set():
             # 状態が変わったときだけメニューを更新する
             if last_pause_state != self.pause:
                 self.app.update_menu()
@@ -405,17 +405,14 @@ class taskTray:
         logger.info('sub done')
 
     def stopApp(self):
-        self.running = False
+        self.stop_event.set()
         self.app.stop()
 
     def runApp(self):
-        self.running = True
+        self.stop_event.clear()
 
-        pub_thread = threading.Thread(target=self.pub)
-        pub_thread.start()
-
-        sub_thread = threading.Thread(target=self.sub)
-        sub_thread.start()
+        threading.Thread(target=self.pub, daemon=True).start()
+        threading.Thread(target=self.sub, daemon=True).start()
 
         self.app.run()
 
