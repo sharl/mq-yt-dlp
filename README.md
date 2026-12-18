@@ -34,4 +34,4 @@ pythonw mq-yt-dlp.py
 
 #### Settings
 
-saved in `url_settings.json`
+saved in `~\.config\mq-yt-dlp\url_settings.json`

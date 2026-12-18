@@ -5,3 +5,4 @@ pika
 pyperclip
 darkdetect
 sv_ttk
+xdg-base-dirs
