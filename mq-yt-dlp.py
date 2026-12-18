@@ -356,7 +356,7 @@ class taskTray:
             Menu.SEPARATOR,
             MenuItem('Exit', self.stopApp),
         )
-        self.app = Icon(name=f'PYTHON.win32.{APP_NAME}', title=APP_NAME, icon=self.icon_image, menu=menu)
+        self.app = Icon(name=f'PYTHON.win32.{APP_NAME}', title=APP_NAME, icon=self.icon_pub_pause, menu=menu)
 
     def doOpen(self):
         webbrowser.open('http://localhost:15672')
