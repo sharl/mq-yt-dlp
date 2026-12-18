@@ -323,7 +323,7 @@ class Consumer:
 class taskTray:
     def __init__(self):
         self.stop_event = threading.Event()
-        self.pub_pause = False
+        self.pub_pause = True
         self.sub_pause = False
         session = requests.Session()
         with session.get(BASE_URL) as r:
