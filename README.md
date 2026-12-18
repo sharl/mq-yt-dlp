@@ -26,8 +26,10 @@ this is an example: in ~/.config/yt-dlp/config
 ```
 git clone https://github.com/sharl/mq-yt-dlp.git
 cd mq-yt-dlp
+python -m venv .venv
+.\.venv\Scripts\activate
 pip install -r requirements.txt
-python mq-yt-dlp.py
+pythonw mq-yt-dlp.py
 ```
 
 #### Settings
