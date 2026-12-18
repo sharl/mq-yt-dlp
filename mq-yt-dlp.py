@@ -23,7 +23,7 @@ from PIL import Image
 from bs4 import BeautifulSoup as bs
 from copy import copy
 from pystray import Icon, Menu, MenuItem
-from xdg_base_dirs import xdg_config_home
+from xdg_base_dirs import xdg_config_home, xdg_state_home
 
 APP_NAME = 'mq-yt-dlp'
 CONFIG_FILE = xdg_config_home() / APP_NAME / 'url_settings.json'
@@ -202,10 +202,13 @@ class SettingsWindow:
         self.root.destroy()
 
 
+logdir = xdg_state_home() / APP_NAME
+os.makedirs(logdir, exist_ok=True)
+logname = logdir / 'log.log'
 logging.basicConfig(
     format='%(asctime)s [%(levelname)s] %(message)s',
     handlers=[
-        logging.handlers.RotatingFileHandler(f'log_{APP_NAME}.log', maxBytes=1000000, backupCount=0),
+        logging.handlers.RotatingFileHandler(logname, maxBytes=1000000, backupCount=0),
         logging.StreamHandler(),
     ],
     datefmt='%x %X'
