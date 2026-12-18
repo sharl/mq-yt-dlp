@@ -23,9 +23,10 @@ from PIL import Image
 from bs4 import BeautifulSoup as bs
 from copy import copy
 from pystray import Icon, Menu, MenuItem
+from xdg_base_dirs import xdg_config_home
 
 APP_NAME = 'mq-yt-dlp'
-CONFIG_FILE = 'url_settings.json'
+CONFIG_FILE = xdg_config_home() / APP_NAME / 'url_settings.json'
 BASE_URL = 'https://github.com/yt-dlp'
 MAIN_QUEUE = 'yt-dlp'
 FAIL_QUEUE = f'failed-{MAIN_QUEUE}'
@@ -58,6 +59,8 @@ def load_safe_prefixes():
                 return json.load(f)
         except Exception:
             return default
+    else:
+        os.makedirs(os.path.dirname(CONFIG_FILE), exist_ok=True)
     return default
 
 
